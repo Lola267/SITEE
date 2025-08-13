@@ -1,0 +1,319 @@
+<body>
+
+    <div class="main-container">
+
+        <div class="background-card" style="transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px);">
+            <header class="profile-header">
+                <div class="banner-image"></div>
+                <img src="assets/avatar.jpg" alt="Avatar de Spyko" class="profile-avatar">
+            </header>
+
+            <main class="card main-info-card">
+                <h1>Spyko</h1>
+                <div class="subtitle-links">
+                    <a href="https://t.snapchat.com/ULGN5izy">Snap</a>
+                    <a href="https://discord.gg/vA7y88gU">M.S.B</a>
+                </div>
+
+                <div class="rank-section">
+                    <h2>A propos de moi</h2>
+                    <span>🔍・Compétences :
+                        <br> Developpeur (HTML, CSS, PY)
+                        <br>
+                    </span>
+                </div>
+
+                <div class="discord-section">
+                    <i class="fab fa-discord"></i>
+                    <span>Discord : @.0xv0101010</span>
+                </div>
+            </main>
+
+            <section class="card discord-server-card">
+                 <img src="assets/avatar.jpg" alt="Server Icon">
+                <div class="info">
+                    <p class="username">M.S.B</p>
+                </div>
+                <a href="https://discord.gg/vA7y88gU" class="join-button">Rejoindre</a>
+            </section>
+
+            <section class="card discord-server-card">
+                <img src="assets/ASVLeaklogo.png" alt="Server Icon">
+               <div class="info">
+                   <p class="username">Y2.webz</p>
+               </div>
+               <a href="https://www.tiktok.com/@y2.webz" class="join-button">S'abboner</a>
+           </section>
+        </div>
+
+    </div>
+
+    <footer class="page-footer">
+        <a href="/">Made by Y2.webz</a>
+    </footer>
+
+    <!-- Lecteur audio en arrière-plan -->
+    <audio id="background-music" loop="" preload="auto" style="display: none;">
+        <source src="assets/music.mp3" type="audio/mpeg">
+        <source src="assets/music.wav" type="audio/wav">
+        <source src="assets/music.ogg" type="audio/ogg">
+        Votre navigateur ne supporte pas l'élément audio.
+    </audio>
+
+    <!-- Contrôle audio -->
+    <div class="audio-control" id="audio-control">
+        <button class="audio-btn playing" id="audio-btn">
+            <i class="fas fa-volume-up" id="audio-icon"></i>
+        </button>
+    </div>
+
+    <!-- Bouton de démarrage visible si autoplay échoue -->
+    <div class="start-music-overlay" id="start-music-overlay" style="display: none;">
+        <div class="start-music-card">
+            <h3>🎵 Musique d'ambiance</h3>
+            <p>Cliquez pour démarrer la musique de fond</p>
+            <button class="start-music-btn" id="start-music-btn">
+                <i class="fas fa-play"></i> Démarrer la musique
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const backgroundCard = document.querySelector('.background-card');
+            const audio = document.getElementById('background-music');
+            const audioBtn = document.getElementById('audio-btn');
+            const audioIcon = document.getElementById('audio-icon');
+            const startMusicOverlay = document.getElementById('start-music-overlay');
+            const startMusicBtn = document.getElementById('start-music-btn');
+            
+            // Détecter si l'appareil est tactile
+            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            
+            // Configuration audio
+            audio.volume = 0.3; // Volume à 30%
+            audio.muted = false; // S'assurer que ce n'est pas muet
+            
+            // Détection d'Arc Browser
+            const isArcBrowser = navigator.userAgent.includes('Arc') || 
+                                window.navigator.userAgent.includes('Mac') && 
+                                window.navigator.userAgent.includes('Safari') && 
+                                !window.navigator.userAgent.includes('Chrome');
+            
+            console.log('Arc Browser détecté:', isArcBrowser);
+            
+            // Gestion du bouton audio
+            let isPlaying = false;
+            let hasUserInteracted = false;
+            let userManuallyMuted = false; // Nouvelle variable pour tracker le mute manuel
+            let overlayIsVisible = false; // Variable pour tracker si l'overlay est visible
+            
+            // Fonction pour démarrer la musique (démarrage initial uniquement)
+            function startMusic() {
+                if (isPlaying || userManuallyMuted) return; // Ne pas redémarrer si l'utilisateur a muté
+                
+                // S'assurer que le volume est bien réglé et pas muet
+                audio.volume = 0.3;
+                audio.muted = false;
+                
+                // Pour Arc Browser, essayer d'abord en mode muet puis unmute
+                if (isArcBrowser) {
+                    audio.muted = true;
+                    audio.play().then(function() {
+                        audio.muted = false;
+                        audio.volume = 0.3;
+                        audioIcon.className = 'fas fa-volume-up';
+                        audioBtn.classList.add('playing');
+                        isPlaying = true;
+                        overlayIsVisible = false; // Réinitialiser car la musique démarre
+                        startMusicOverlay.style.display = 'none'; // Cacher l'overlay
+                        console.log('Musique démarrée automatiquement sur Arc Browser');
+                    }).catch(function(error) {
+                        console.log('Erreur Arc Browser:', error);
+                        // Essayer sans mute
+                        audio.muted = false;
+                        audio.play().then(function() {
+                            audioIcon.className = 'fas fa-volume-up';
+                            audioBtn.classList.add('playing');
+                            isPlaying = true;
+                            overlayIsVisible = false;
+                            startMusicOverlay.style.display = 'none';
+                        }).catch(function(error2) {
+                            console.log('Erreur finale Arc Browser:', error2);
+                            if (!userManuallyMuted) {
+                                showStartMusicOverlay();
+                            }
+                        });
+                    });
+                } else {
+                    // Pour les autres navigateurs
+                    audio.load();
+                    
+                    audio.play().then(function() {
+                        audioIcon.className = 'fas fa-volume-up';
+                        audioBtn.classList.add('playing');
+                        isPlaying = true;
+                        overlayIsVisible = false;
+                        startMusicOverlay.style.display = 'none';
+                        console.log('Musique démarrée automatiquement');
+                    }).catch(function(error) {
+                        console.log('Erreur de démarrage automatique:', error);
+                        if (!userManuallyMuted) {
+                            showStartMusicOverlay();
+                        }
+                    });
+                }
+            }
+            
+            // Fonction pour afficher l'overlay de démarrage
+            function showStartMusicOverlay() {
+                if (!isPlaying && !userManuallyMuted) {
+                    startMusicOverlay.style.display = 'flex';
+                    overlayIsVisible = true;
+                    console.log('Overlay affiché - événements d\'interaction désactivés');
+                }
+            }
+            
+            // Tentative au premier mouvement de souris
+            let mouseMoved = false;
+            document.addEventListener('mousemove', function() {
+                if (!mouseMoved && !isPlaying && !userManuallyMuted && !overlayIsVisible) {
+                    mouseMoved = true;
+                    console.log('Premier mouvement de souris détecté');
+                    setTimeout(startMusic, 100);
+                }
+            }, { once: true });
+            
+            // Tentatives multiples pour forcer le démarrage
+            const attempts = [1000, 2000, 3000, 5000];
+            attempts.forEach(delay => {
+                setTimeout(function() {
+                    if (!isPlaying && !userManuallyMuted && !overlayIsVisible) {
+                        console.log('Tentative de démarrage à', delay + 'ms');
+                        startMusic();
+                    }
+                }, delay);
+            });
+            
+            // Tentative au chargement complet de la page
+            window.addEventListener('load', function() {
+                setTimeout(function() {
+                    if (!isPlaying && !userManuallyMuted && !overlayIsVisible) {
+                        console.log('Tentative après chargement complet');
+                        startMusic();
+                    }
+                }, 200);
+            });
+            
+            // Gestion du bouton de démarrage manuel
+            startMusicBtn.addEventListener('click', function() {
+                console.log('Bouton de démarrage manuel cliqué');
+                overlayIsVisible = false;
+                startMusicOverlay.style.display = 'none';
+                startMusic();
+            });
+            
+            audioBtn.addEventListener('click', function() {
+                if (isPlaying) {
+                    // Muter la musique
+                    audio.pause();
+                    audioIcon.className = 'fas fa-volume-mute';
+                    audioBtn.classList.remove('playing');
+                    isPlaying = false;
+                    userManuallyMuted = true; // Marquer que l'utilisateur a volontairement muté
+                    console.log('Utilisateur a volontairement muté la musique');
+                } else {
+                    // Relancer la musique
+                    userManuallyMuted = false; // Réinitialiser le flag de mute manuel
+                    audio.volume = 0.3;
+                    audio.muted = false;
+                    
+                    audio.play().then(function() {
+                        audioIcon.className = 'fas fa-volume-up';
+                        audioBtn.classList.add('playing');
+                        isPlaying = true;
+                        overlayIsVisible = false; // Réinitialiser car la musique démarre
+                        startMusicOverlay.style.display = 'none'; // Cacher l'overlay
+                        console.log('Musique relancée par l\'utilisateur');
+                    }).catch(function(error) {
+                        console.log('Erreur lors du relancement:', error);
+                        // En cas d'erreur, remettre l'état précédent
+                        userManuallyMuted = true;
+                        isPlaying = false;
+                    });
+                }
+            });
+            
+            // Afficher l'overlay si la musique n'a pas démarré après 6 secondes
+            setTimeout(function() {
+                if (!isPlaying && !userManuallyMuted) {
+                    console.log('Affichage de l\'overlay de démarrage manuel');
+                    showStartMusicOverlay();
+                }
+            }, 6000);
+            
+            // Gestion des événements audio
+            audio.addEventListener('play', function() {
+                audioIcon.className = 'fas fa-volume-up';
+                audioBtn.classList.add('playing');
+                isPlaying = true;
+            });
+            
+            audio.addEventListener('pause', function() {
+                audioIcon.className = 'fas fa-volume-mute';
+                audioBtn.classList.remove('playing');
+                isPlaying = false;
+            });
+            
+            audio.addEventListener('ended', function() {
+                // La musique se relance automatiquement grâce à loop="true"
+            });
+            
+            // Gestion des erreurs audio
+            audio.addEventListener('error', function(e) {
+                console.error('Erreur audio:', e);
+                console.error('Code erreur:', audio.error ? audio.error.code : 'inconnu');
+                audioBtn.style.display = 'none'; // Cacher le bouton si pas d'audio
+            });
+            
+            audio.addEventListener('loadstart', function() {
+                console.log('Chargement audio démarré');
+            });
+            
+            audio.addEventListener('canplay', function() {
+                console.log('Audio peut être joué');
+            });
+            
+            // Appliquer l'effet parallax seulement sur les appareils non-tactiles
+            if (!isTouchDevice) {
+                backgroundCard.addEventListener('mousemove', function(e) {
+                    const rect = backgroundCard.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const rotateX = (y - centerY) / 25;
+                    const rotateY = (centerX - x) / 25;
+                    
+                    backgroundCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(10px)`;
+                });
+                
+                backgroundCard.addEventListener('mouseleave', function() {
+                    backgroundCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+                });
+            }
+            
+            // Optimisation pour le redimensionnement de fenêtre
+            window.addEventListener('resize', function() {
+                if (isTouchDevice) {
+                    backgroundCard.style.transform = 'none';
+                }
+            });
+        });
+    </script>
+
+
+
+</body>
